@@ -1,0 +1,12 @@
+release/tst_runtime.o
+release/AppSettings.o
+release/Component.o
+release/HardwareSnapshot.o
+release/Protocol.o
+release/ScreenRenderer.o
+release/TemplateDocument.o
+release/DynamicScreenController.o
+release/SendQueue.o
+release/moc_DynamicScreenController.o
+release/moc_ITransport.o
+release/moc_SendQueue.o

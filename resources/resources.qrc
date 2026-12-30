@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/images">
+        <file alias="logo.png">logo.png</file>
+        <file alias="donate.jpg">donate.jpg</file>
+        <file alias="ai-template-demo.png">ai-template-demo.png</file>
+        <file alias="ai-template-steps.png">ai-template-steps.png</file>
+    </qresource>
+</RCC>

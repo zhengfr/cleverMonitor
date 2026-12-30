@@ -1,0 +1,12 @@
+debug/tst_runtime.o
+debug/AppSettings.o
+debug/Component.o
+debug/HardwareSnapshot.o
+debug/Protocol.o
+debug/ScreenRenderer.o
+debug/TemplateDocument.o
+debug/DynamicScreenController.o
+debug/SendQueue.o
+debug/moc_DynamicScreenController.o
+debug/moc_ITransport.o
+debug/moc_SendQueue.o

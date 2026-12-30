@@ -1,0 +1,14 @@
+{
+  "_comment": "把下面的 mcpServers 片段合并到你的 MCP 客户端配置中；路径请改成实际安装位置。注意：运行中的 CleverMonitor 只读 exe 同级 data/templates，若希望 AI 直接写进程序目录，请把 CLEVER_MONITOR_TEMPLATES 改成 <CleverMonitor.exe 所在目录>\\data\\templates。",
+  "mcpServers": {
+    "clever-monitor-template": {
+      "command": "node",
+      "args": [
+        "E:\\pcb\\电脑副屏\\clever-monitor-QT\\aiSupport\\mcp\\server.js"
+      ],
+      "env": {
+        "CLEVER_MONITOR_TEMPLATES": "E:\\pcb\\电脑副屏\\clever-monitor-QT\\data\\templates"
+      }
+    }
+  }
+}

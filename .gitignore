@@ -1,0 +1,38 @@
+# 构建产物
+build/
+release/
+debug/
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+*.lib
+*.so
+*.dylib
+*.pdb
+*.ilk
+Makefile
+Makefile.*
+.qmake.stash
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+*.user
+*.autosave
+
+# 运行日志与临时输出
+logs/
+*.log
+bridge_*.txt
+cerr.log
+cout.log
+debug.log
+sb-debug.log
+stderr.txt
+stdout.txt
+
+# 系统文件
+Thumbs.db
+.DS_Store
+desktop.ini

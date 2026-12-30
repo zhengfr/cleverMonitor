@@ -1,0 +1,13 @@
+release/tst_sensors.o
+release/HardwareSnapshot.o
+release/PresentMonFps.o
+release/SensorParsers.o
+release/SensorProvider.o
+release/NativeSensorBackendWindows.o
+release/Debug.o
+release/GpuTrace.o
+release/MixedRealityTraceConsumer.o
+release/PresentMonTraceConsumer.o
+release/TraceConsumer.o
+release/TraceSession.o
+release/moc_SensorProvider.o

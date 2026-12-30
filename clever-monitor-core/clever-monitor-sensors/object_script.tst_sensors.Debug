@@ -1,0 +1,13 @@
+debug/tst_sensors.o
+debug/HardwareSnapshot.o
+debug/PresentMonFps.o
+debug/SensorParsers.o
+debug/SensorProvider.o
+debug/NativeSensorBackendWindows.o
+debug/Debug.o
+debug/GpuTrace.o
+debug/MixedRealityTraceConsumer.o
+debug/PresentMonTraceConsumer.o
+debug/TraceConsumer.o
+debug/TraceSession.o
+debug/moc_SensorProvider.o
