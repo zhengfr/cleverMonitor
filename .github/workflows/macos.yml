@@ -1,7 +1,10 @@
 name: macOS Build
 
-# 在 GitHub 的 macOS 虚拟机上构建 CleverMonitor（Qt 5.15.2 / x86_64）。
-# 用法：Actions → macOS Build → Run workflow；构建完成后在该次运行页面下载 CleverMonitor-macos-x64 产物。
+# 在 GitHub 的 macOS 虚拟机上构建 CleverMonitor。
+# 两个产物：
+#   - CleverMonitor-macos-x64  ：macos-13 (Intel) + 官方 Qt 5.15.2 clang_64
+#   - CleverMonitor-macos-arm64：macos-14 (Apple Silicon) + Homebrew qt@5（原生 arm64）
+# 用法：Actions → macOS Build → Run workflow；构建完成后在该次运行页面底部 Artifacts 下载。
 
 on:
   workflow_dispatch:
@@ -64,4 +67,56 @@ jobs:
         with:
           name: CleverMonitor-macos-x64
           path: dist/CleverMonitor-macos-x64.zip
+          if-no-files-found: error
+
+  build-macos-arm64:
+    name: macOS arm64 (Qt 5.15 / Homebrew)
+    runs-on: macos-14
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      # macos-14 是 Apple Silicon 机器，Homebrew 的 qt@5 为原生 arm64，
+      # 用它编译出来的 .app 就是 arm64 版本，无需改源码、无需 Qt 6。
+      - name: 安装 Qt 5（arm64）
+        run: |
+          set -euo pipefail
+          brew install qt@5
+          echo "QT_BIN=$(brew --prefix qt@5)/bin" >> "$GITHUB_ENV"
+          "$(brew --prefix qt@5)/bin/qmake" -v
+
+      - name: 编译
+        run: |
+          set -euo pipefail
+          "$QT_BIN/qmake" CleverMonitor.pro CONFIG+=release
+          make -j$(sysctl -n hw.ncpu)
+
+      - name: 定位并部署 .app
+        run: |
+          set -euo pipefail
+          APP=$(find . -maxdepth 3 -name 'CleverMonitor.app' -type d | head -n 1)
+          if [ -z "$APP" ]; then echo "未找到 CleverMonitor.app"; exit 1; fi
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          "$QT_BIN/macdeployqt" "$APP" -always-overwrite -verbose=1
+          # 打印可执行文件架构，便于确认确实是 arm64
+          lipo -archs "$APP/Contents/MacOS/CleverMonitor" || true
+
+      - name: 打包产物
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp -R "$APP" dist/
+          if [ -d data ]; then cp -R data dist/; fi
+          if [ -d deploy ]; then cp -R deploy dist/ || true; fi
+          cd dist
+          zip -qry CleverMonitor-macos-arm64.zip .
+          ls -lh
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: CleverMonitor-macos-arm64
+          path: dist/CleverMonitor-macos-arm64.zip
           if-no-files-found: error
