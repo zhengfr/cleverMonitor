@@ -39,6 +39,20 @@ struct MergeSource {
     int priority;
 };
 
+#ifdef Q_OS_WIN
+// SensorBridge 是 .NET 程序，缺 .NET Framework 4.x 时会弹「.NET Framework 初始化错误」。
+// 这里通过注册表判断 4.x 运行库是否存在，缺失时交给界面引导用户下载安装。
+bool isDotNetFramework4Installed()
+{
+    QSettings full(QStringLiteral("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Full"),
+                   QSettings::NativeFormat);
+    if (full.contains(QStringLiteral("Release"))) return true;
+    QSettings client(QStringLiteral("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Client"),
+                     QSettings::NativeFormat);
+    return client.contains(QStringLiteral("Install")) || client.contains(QStringLiteral("Version"));
+}
+#endif
+
 bool isNumericVariant(const QVariant &value)
 {
     switch (value.type()) {
@@ -280,7 +294,7 @@ class SystemSensorProvider : public SensorProvider
 public:
     explicit SystemSensorProvider(QObject *parent = 0)
         : SensorProvider(parent), m_backend(createNativeSensorBackend()), m_running(false),
-          m_intentionalBridgeRestart(false)
+          m_intentionalBridgeRestart(false), m_bridgeDependencyWarned(false)
     {
         m_timer.setInterval(1500);
         connect(&m_timer, &QTimer::timeout, this, [this]() { poll(); });
@@ -485,6 +499,19 @@ private:
             qWarning().noquote() << QStringLiteral("未找到高级传感器桥接程序，跳过高级指标采集");
             return;
         }
+        if (!isDotNetFramework4Installed()) {
+            // 缺 .NET Framework 4.x 时 SensorBridge 会直接弹初始化错误，反复启动没有意义
+            if (!m_bridgeDependencyWarned) {
+                m_bridgeDependencyWarned = true;
+                qWarning().noquote() << QStringLiteral("未安装 .NET Framework 4.x，SensorBridge 无法运行");
+                emit statusChanged(QStringLiteral("缺少 .NET Framework 4.x，高级传感器指标不可用"));
+                emit dependencyMissing(
+                    QStringLiteral("高级传感器桥接 SensorBridge 需要 .NET Framework 4.x，"
+                                   "当前系统未安装，CPU 温度/功耗、显卡占用率等高级指标将显示为 --。"),
+                    QStringLiteral("https://go.microsoft.com/fwlink/?linkid=2088631"));
+            }
+            return;
+        }
         m_bridgeBuffer.clear();
         m_bridge.setProgram(executable);
         m_bridge.setWorkingDirectory(QFileInfo(executable).absolutePath());
@@ -548,6 +575,7 @@ private:
     QTimer m_timer;
     bool m_running;
     bool m_intentionalBridgeRestart;
+    bool m_bridgeDependencyWarned;
     QProcess m_bridge;
     QByteArray m_bridgeBuffer;
     QTimer m_bridgeRestart;

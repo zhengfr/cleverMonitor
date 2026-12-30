@@ -368,6 +368,20 @@ MainWindow::MainWindow(QWidget *parent)
             m_dynamicController->update(m_document, m_snapshot);
     });
     connect(m_sensorProvider, &SensorProvider::statusChanged, m_sensorStatus, &QLabel::setText);
+    // 缺少 .NET Framework 等运行依赖时，主动给出下载入口，避免用户只看到 SensorBridge 弹窗
+    connect(m_sensorProvider, &SensorProvider::dependencyMissing, this,
+            [this](const QString &detail, const QString &downloadUrl) {
+        QMessageBox box(this);
+        box.setWindowTitle(QStringLiteral("缺少运行依赖"));
+        box.setIcon(QMessageBox::Warning);
+        box.setText(detail);
+        box.setInformativeText(QStringLiteral("是否现在前往 Microsoft 官网下载并安装？安装完成后重启本程序即可。"));
+        QPushButton *downloadButton = box.addButton(QStringLiteral("前往下载"), QMessageBox::AcceptRole);
+        box.addButton(QStringLiteral("稍后再说"), QMessageBox::RejectRole);
+        box.exec();
+        if (box.clickedButton() == downloadButton && !downloadUrl.isEmpty())
+            QDesktopServices::openUrl(QUrl(downloadUrl));
+    });
 
     scanTemplates();
     const int lastTemplateIndex = m_templateList->findData(

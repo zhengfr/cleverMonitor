@@ -23,5 +23,7 @@ public:
 signals:
     void updated(const HardwareSnapshot &snapshot);
     void statusChanged(const QString &status);
+    // 运行依赖缺失（如缺少 .NET Framework），携带可打开的下载地址
+    void dependencyMissing(const QString &detail, const QString &downloadUrl);
 };
 #endif

@@ -161,3 +161,47 @@ PresentMon 的版本、裁剪范围与 MinGW 适配说明见 [third_party/presen
 4. 点击“应用并关闭”，返回后保存模板。
 
 模板自带字体不会出现在系统字体下拉列表中，必须手动输入文件名。复制、分享或备份模板时需一并保留 `fonts` 文件夹，否则其他电脑可能回退为系统默认字体。
+
+## 部署依赖与旧系统（Windows 7）运行问题
+
+在 Windows 10/11 上通常直接可用；运行环境较为干净或使用 Windows 7 虚拟机时，常见以下两个缺少运行库的报错。
+
+### 1. 提示“计算机中丢失 MSVCR120.dll”
+
+现象：双击 `CleverMonitor.exe` 弹系统错误框“无法启动此程序，因为计算机中丢失 MSVCR120.dll”。
+
+原因：它不是程序自身依赖，而是随包分发的 OpenSSL 动态库 `libcrypto-1_1-x64.dll`、`libssl-1_1-x64.dll` 依赖 **VC++ 2013 运行库**（`MSVCR120.dll`）。这两个库用于天气模块、模板中心等 HTTPS 请求。
+
+解决办法（任选其一）：
+
+- **推荐**：`release` 目录中已附带 `msvcr120.dll`，把整个程序目录一起复制过去即可免安装运行库；
+- 或在目标机器安装「Microsoft Visual C++ 2013 Redistributable (x64)」。
+
+如果连同目录复制仍报错，检查是否把该 DLL 漏拷或被杀软隔离。
+
+### 2. `SensorBridge.exe` 提示“.NET Framework 初始化错误（v4.0.30319）”
+
+现象：`SensorBridge.exe - .NET Framework 初始化错误：若要运行此应用程序，您必须首先安装 .NET Framework 的以下版本之一：v4.0.30319`。
+
+原因：`SensorBridge.exe` 是 .NET 程序，需要 .NET Framework **4.x** 运行时；Windows 7 自带只有 3.5，新建虚拟机通常未安装。
+
+解决办法：
+
+1. 安装 .NET Framework 4.x（4.0 / 4.5 / 4.6 / 4.8 任一均可，建议 4.8 离线包），装完重启系统；
+2. 重启后再启动 CleverMonitor，硬件传感器（CPU/主板/内存/显卡/硬盘/网卡等）即可正常采集。
+
+程序会在启动时自动检查 .NET Framework 4.x：若未安装，会弹出「缺少运行依赖」对话框并提供「前往下载」按钮，点击后用默认浏览器打开 Microsoft 官方下载地址（.NET Framework 4.8 离线安装包），无需自己找链接。
+
+补充说明：
+
+- 未打补丁的 Windows 7 SP1 安装 .NET 4.8 可能提示缺少 SHA-2 支持，需先安装 KB4490628（服务堆栈）与 KB4474419（SHA-2 代码签名）；
+- 若系统缺少 UCRT，可能还会提示缺少 `api-ms-win-crt-*` 组件，安装 KB2999226 即可；本项目 Qt 5.15 + MinGW 构建本身不需要 UCRT；
+- 只缺 .NET 时程序仍可启动，但传感器数据、硬件参数页会显示 `--`，不会伪造数据。
+
+### 3. 在 VirtualBox 中运行时提示 `VERR_NEM_INIT_FAILED`
+
+现象：启动虚拟机报 `Call to NEMR0InitVMPart2 failed: VERR_NEM_INIT_FAILED (VERR_NEM_VM_CREATE_FAILED)`。
+
+原因：宿主机开启了 VBS/内核隔离（`HypervisorPresent=True`）时，VirtualBox 6.1 走 NEM 后端会失败。
+
+解决办法：升级到 VirtualBox 7.x（对 Windows Hypervisor Platform 支持完善，无需关闭内核隔离）；或关闭 Hyper-V/VBS 后重启。此为宿主机环境问题，与本程序无关。

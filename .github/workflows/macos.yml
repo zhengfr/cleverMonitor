@@ -1,0 +1,67 @@
+name: macOS Build
+
+# 在 GitHub 的 macOS 虚拟机上构建 CleverMonitor（Qt 5.15.2 / x86_64）。
+# 用法：Actions → macOS Build → Run workflow；构建完成后在该次运行页面下载 CleverMonitor-macos-x64 产物。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - 'resources/**'
+      - 'third_party/**'
+      - 'CleverMonitor.pro'
+      - '.github/workflows/macos.yml'
+
+jobs:
+  build-macos-x64:
+    name: macOS x86_64 (Qt 5.15.2)
+    runs-on: macos-13
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 Qt 5.15.2
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.15.2'
+          host: 'mac'
+          target: 'desktop'
+          arch: 'clang_64'
+          cache: true
+
+      - name: 编译
+        run: |
+          set -euo pipefail
+          qmake CleverMonitor.pro CONFIG+=release
+          make -j$(sysctl -n hw.ncpu)
+
+      - name: 定位并部署 .app
+        run: |
+          set -euo pipefail
+          APP=$(find . -maxdepth 3 -name 'CleverMonitor.app' -type d | head -n 1)
+          if [ -z "$APP" ]; then echo "未找到 CleverMonitor.app"; exit 1; fi
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          macdeployqt "$APP" -always-overwrite -verbose=1
+
+      - name: 打包产物
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp -R "$APP" dist/
+          # 模板与图标等运行资源需要随程序一起分发
+          if [ -d data ]; then cp -R data dist/; fi
+          if [ -d deploy ]; then cp -R deploy dist/ || true; fi
+          cd dist
+          zip -qry CleverMonitor-macos-x64.zip .
+          ls -lh
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: CleverMonitor-macos-x64
+          path: dist/CleverMonitor-macos-x64.zip
+          if-no-files-found: error
